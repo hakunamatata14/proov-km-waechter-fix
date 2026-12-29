@@ -8,33 +8,44 @@ from log_util import log, flush_log
 import fleet_utils
 
 
-def car_wear(car):
-    last = car["last_service_km"]                 # crashes if a car has no reading
+def car_wear(car: dict) -> float | None:
+    """Return the car's wear in percent, or None if it has no last_service_km reading."""
+    last = car.get("last_service_km")
+    if last is None:
+        return None
     return wear_percent(car["odometer"] - last, SERVICE_INTERVAL_KM)
 
 
-def fleet_summary(fleet):
-    total = 0
+def fleet_summary(fleet: list[dict]) -> dict:
+    """Return the car count, the number due for service and the average wear.
+
+    Cars with an unknown reading are left out of the average. An empty fleet averages 0.0.
+    """
+    known_wear = []
     due = 0
     for car in fleet:
-        total = total + car_wear(car)
-        if needs_service(car) == True:
+        wear = car_wear(car)
+        if wear is not None:
+            known_wear.append(wear)
+        if needs_service(car):
             due = due + 1
-    average = total // len(fleet)                 # whole-number division loses the average
+    average = sum(known_wear) / len(known_wear) if known_wear else 0.0
     return {"count": len(fleet), "due": due, "average_wear": average}
 
 
-def print_report(fleet):
+def print_report(fleet: list[dict]) -> None:
+    """Print the nightly report and write the log file."""
     settings = load_settings()
     log(get_setting(settings, "report_title", "Nightly fleet report"))
     s = fleet_summary(fleet)
-    print("Fleet: %d cars" % s["count"])
-    print("Due for service: %d" % s["due"])
-    print("Average wear: %d%%" % s["average_wear"])
+    print(f"Fleet: {s['count']} cars")
+    print(f"Due for service: {s['due']}")
+    print(f"Average wear: {s['average_wear']:.1f}%")
     total_km = 0
     for car in fleet:
         total_km = total_km + car["odometer"]
     # Die Partnerwerkstatt in England will die Distanz in Meilen (seit 2015).
     # (The partner garage in England wants the distance in miles, since 2015.)
-    print("Fleet distance: %s miles" % fleet_utils.format_number(fleet_utils.km_to_miles(total_km)))
+    miles = fleet_utils.format_number(fleet_utils.km_to_miles(total_km))
+    print(f"Fleet distance: {miles} miles")
     flush_log(get_setting(settings, "log_file", "km_wachter.log"))
