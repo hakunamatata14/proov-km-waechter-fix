@@ -23,7 +23,7 @@ This project was completed as part of IBM Bobathon 2026 – AI-Assisted Code Mod
 - Improved fleet report calculations.
 - Added support for empty fleet reports.
 - Corrected kilometres-to-miles conversion.
-- Completed fleet risk analysis.
+- Completed fleet breakdown-risk analysis.
 - Added automated tests for important scenarios.
 
 ## Maintenance Rules
